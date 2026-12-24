@@ -22,9 +22,19 @@ def b64(name):
     return base64.b64encode(open(os.path.join(HERE, name), "rb").read()).decode()
 
 
-FONTS = (f"@font-face{{font-family:Syne;font-weight:800;src:url(data:font/woff2;base64,{b64('syne800.woff2')}) format('woff2')}}"
-         f"@font-face{{font-family:Plex;font-weight:400;src:url(data:font/woff2;base64,{b64('plex400.woff2')}) format('woff2')}}"
-         f"@font-face{{font-family:Plex;font-weight:500;src:url(data:font/woff2;base64,{b64('plex500.woff2')}) format('woff2')}}")
+FACE = {"syne": f"@font-face{{font-family:Syne;font-weight:800;src:url(data:font/woff2;base64,{b64('syne800.woff2')}) format('woff2')}}",
+        "plex400": f"@font-face{{font-family:Plex;font-weight:400;src:url(data:font/woff2;base64,{b64('plex400.woff2')}) format('woff2')}}",
+        "plex500": f"@font-face{{font-family:Plex;font-weight:500;src:url(data:font/woff2;base64,{b64('plex500.woff2')}) format('woff2')}}"}
+
+
+def fonts_for(body):
+    """Embed only the faces a panel uses: each one adds ~8-12 KB of base64."""
+    out = FACE["plex400"]
+    if "font-family=\"Syne" in body:
+        out += FACE["syne"]
+    if 'font-weight="500"' in body:
+        out += FACE["plex500"]
+    return out
 REDUCED = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
 SYNE = 'font-family="Syne, \'Arial Black\', sans-serif" font-weight="800"'
 MONO = 'font-family="Plex, \'IBM Plex Mono\', Menlo, monospace"'
@@ -43,7 +53,7 @@ def esc(s):
 
 def svg(h, label, body, css=""):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{h}" viewBox="0 0 {W} {h}" role="img" aria-label="{esc(label)}">'
-            f'<title>{esc(label)}</title><style>{FONTS}{css}{REDUCED}</style>'
+            f'<title>{esc(label)}</title><style>{fonts_for(body)}{css}{REDUCED}</style>'
             f'<rect x=".5" y=".5" width="{W-1}" height="{h-1}" rx="6" fill="{BLACK}" stroke="{LINE}"/>{body}</svg>')
 
 
@@ -85,7 +95,7 @@ def diffline(y, sign, text, n, cls="", h=24):
     fill = TEXT if sign == "+" else (SUB if sign == " " else "#cfa5a0")
     return (f'<g class="{cls}"><rect x="1" y="{y-16}" width="{W-2}" height="{h}" fill="{bg}"/>'
             + t(X0, y, str(n), 11, DIM, MONO, 'text-anchor="end"' if False else "")
-            + t(X0 + 34, y, sign, 12.5, c, MONO, 'font-weight="500"')
+            + t(X0 + 34, y, sign, 13, c, MONO)
             + t(X0 + 54, y, text, 12.5, fill) + "</g>")
 
 
@@ -150,11 +160,11 @@ def header():
               + t(X0 + 16, H - 16, "HEAD", 10.5, ACID, MONO, 'letter-spacing="1"')
               + t(X0 + 56, H - 16, f'{LT["repo"]} · {msg}', 10.5, SUB)
               + t(X1, H - 16, when, 10.5, MUTED, MONO, 'text-anchor="end"'))
-    css = (".ln{animation:in .45s ease-out backwards}"
-           + "".join(f".l{i}{{animation-delay:{0.35 + i*0.42:.2f}s}}" for i in range(len(ABOUT)))
+    css = (".ln{animation:in .3s ease-out backwards}"
+           + "".join(f".l{i}{{animation-delay:{0.05 + i*0.07:.2f}s}}" for i in range(len(ABOUT)))
            + "@keyframes in{from{opacity:0;transform:translateX(-10px)}}"
-           ".st{transform-box:fill-box;transform-origin:left;animation:st .5s ease-in backwards}"
-           + "".join(f".s{i}{{animation-delay:{0.35 + len(ABOUT)*0.42 + 0.2 + i*0.15:.2f}s}}" for i in range(len(ABOUT)))
+           ".st{transform-box:fill-box;transform-origin:left;animation:st .35s ease-in backwards}"
+           + "".join(f".s{i}{{animation-delay:{0.55 + i*0.08:.2f}s}}" for i in range(len(ABOUT)))
            + "@keyframes st{from{transform:scaleX(0)}}"
            ".pu{animation:pu 1.6s ease-in-out infinite}@keyframes pu{50%{opacity:.25}}")
     label = ("Pull request #1, Sakibul Huda Onnay: onnay wants to merge into main from messy-requirements. "
