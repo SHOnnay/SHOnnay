@@ -21,7 +21,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 gen/fetch_data.py
       - name: Redraw panels
-        run: cd gen && python3 panels.py && python3 animate.py && python3 cards.py
+        run: cd gen && python3 build.py
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"

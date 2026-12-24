@@ -40,7 +40,25 @@ for ev in get(f"https://api.github.com/users/{LOGIN}/events/public?per_page=50")
     latest = {"repo": ev["repo"]["name"].split("/")[-1], "message": msg[:64], "date": ev["created_at"]}
     break
 
+# merged PRs in other people's PUBLIC repos (private repos never listed)
+oss = {}
+items = get(f"https://api.github.com/search/issues?q=author:{LOGIN}+type:pr+is:merged+-user:{LOGIN}&sort=created&order=desc&per_page=100")["items"]
+for it in items:
+    repo = it["repository_url"].split("repos/")[1]
+    if repo not in oss:
+        r = get(f"https://api.github.com/repos/{repo}")
+        if r.get("private"):
+            oss[repo] = None
+            continue
+        oss[repo] = {"repo": repo, "stars": r["stargazers_count"], "merged": 0, "latest": []}
+    if oss[repo] is None:
+        continue
+    oss[repo]["merged"] += 1
+    if len(oss[repo]["latest"]) < 3:
+        oss[repo]["latest"].append({"n": it["number"], "title": it["title"][:100]})
+
 data = {
+    "oss": sorted([v for v in oss.values() if v], key=lambda v: -v["merged"]),
     "updated": datetime.date.today().isoformat(),
     "repos": u["repositories"]["totalCount"],
     "stars": sum(n["stargazerCount"] for n in u["repositories"]["nodes"] if not n["isFork"]),
